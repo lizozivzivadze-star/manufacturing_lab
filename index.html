@@ -1,0 +1,1009 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Manufacturing Lab</title>
+<!-- ⚠️ KEEP THIS REPO PRIVATE — API key is hardcoded below -->
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+/* ── FORCED LIGHT THEME ── */
+:root {
+  --bg:      #ffffff;
+  --bg2:     #f7f6f3;
+  --bg3:     #eeecea;
+  --text:    #1a1a18;
+  --text2:   #52514e;
+  --text3:   #9a9891;
+  --border:  rgba(0,0,0,0.09);
+  --border2: rgba(0,0,0,0.16);
+  --blue:    #1a6abf;
+  --blue-bg: #e8f1fb;
+  --blue-tx: #0d4a8c;
+  --red:     #b02a2a;
+  --amber:   #8a5200;
+  --amb-bg:  #fef3e0;
+  --green:   #3a6e10;
+  --teal:    #0d6e54;
+  --purple:  #5340b8;
+  --radius:  10px;
+  --rsm:     7px;
+}
+
+body {
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+  background: var(--bg2);
+  color: var(--text);
+  min-height: 100vh;
+}
+
+/* ── HEADER ── */
+header {
+  background: var(--bg);
+  border-bottom: 1px solid var(--border);
+  padding: 0 2rem;
+  display: flex; align-items: center; gap: 1rem; height: 54px;
+}
+.logo { display:flex; align-items:center; gap:10px; }
+.logo-icon {
+  width:32px; height:32px; border-radius:8px;
+  background: linear-gradient(135deg,#1a6abf,#0d4a8c);
+  display:flex; align-items:center; justify-content:center;
+  font-size:15px; color:#fff; font-weight:700; letter-spacing:-1px;
+}
+header h1 { font-size:14px; font-weight:600; letter-spacing:-0.01em; }
+header .sub { font-size:12px; color:var(--text3); }
+.priv-badge {
+  margin-left:auto; font-size:11px; font-weight:500;
+  padding:3px 10px; border-radius:99px;
+  background:var(--amb-bg); color:var(--amber);
+  border:1px solid #f5d78e;
+}
+
+/* ── LAYOUT ── */
+.container { max-width:980px; margin:0 auto; padding:2rem; }
+
+/* ── MAIN TABS ── */
+.tab-bar {
+  display:flex; background:var(--bg); border-radius:var(--radius);
+  border:1px solid var(--border); padding:4px; gap:2px;
+  margin-bottom:1.5rem; width:fit-content;
+}
+.tab {
+  padding:7px 18px; font-size:13px; font-weight:500; cursor:pointer;
+  border:none; background:none; color:var(--text2); border-radius:7px;
+  transition:all 0.15s; white-space:nowrap;
+}
+.tab.active { background:var(--bg2); color:var(--text); box-shadow:0 1px 3px rgba(0,0,0,0.08); }
+.tab:hover:not(.active) { background:var(--bg3); color:var(--text); }
+
+.panel { display:none; }
+.panel.active { display:block; }
+
+/* ── DIAGRAM SELECTOR ── */
+.diag-selector {
+  display:flex; gap:8px; flex-wrap:wrap; margin-bottom:1.25rem;
+}
+.diag-btn {
+  padding:6px 16px; font-size:12px; font-weight:500; cursor:pointer;
+  border:1px solid var(--border2); border-radius:99px;
+  background:var(--bg); color:var(--text2); font-family:inherit;
+  transition:all 0.15s;
+}
+.diag-btn:hover { background:var(--bg2); color:var(--text); }
+.diag-btn.active { background:var(--blue-bg); color:var(--blue-tx); border-color:#9dc4ef; }
+
+/* ── FE-C LAYOUT ── */
+.diag-wrap { display:grid; grid-template-columns:1fr 290px; gap:1.25rem; align-items:start; }
+@media(max-width:700px){ .diag-wrap { grid-template-columns:1fr; } }
+.canvas-card {
+  background:var(--bg); border:1px solid var(--border);
+  border-radius:var(--radius); overflow:hidden;
+}
+.canvas-card canvas { width:100%; display:block; cursor:crosshair; }
+.cursor-info {
+  font-size:11px; color:var(--text3); padding:6px 12px 8px;
+  border-top:1px solid var(--border);
+}
+.diag-desc {
+  font-size:11px; color:var(--text3); padding:6px 12px 8px;
+  border-top:1px solid var(--border); line-height:1.5;
+}
+.side-panel {
+  background:var(--bg); border:1px solid var(--border);
+  border-radius:var(--radius); padding:1.25rem; min-height:240px;
+}
+.result-label {
+  font-size:10px; font-weight:700; color:var(--text3);
+  text-transform:uppercase; letter-spacing:0.07em; margin-bottom:10px;
+}
+.phase-badge {
+  display:inline-block; padding:3px 11px; border-radius:99px;
+  font-size:12px; font-weight:500; margin:3px 3px 3px 0;
+  background:var(--blue-bg); color:var(--blue-tx);
+}
+.phase-badge.green { background:#e8f5d8; color:#2e5a0a; }
+.phase-badge.amber { background:var(--amb-bg); color:var(--amber); }
+.phase-badge.purple { background:#eeecfd; color:#3d2ea0; }
+.lever-row {
+  display:flex; justify-content:space-between; font-size:13px;
+  padding:5px 0; border-bottom:1px solid var(--border);
+}
+.lever-row:last-child { border-bottom:none; }
+.lever-row span:first-child { color:var(--text2); }
+.lever-row span:last-child { font-weight:600; }
+.region-name { font-size:16px; font-weight:700; margin-bottom:4px; }
+.micro-name { font-size:12px; color:var(--text2); margin-bottom:10px; }
+.coords { font-size:12px; color:var(--text3); margin-bottom:10px; font-variant-numeric:tabular-nums; }
+.hint { font-size:13px; color:var(--text3); line-height:1.6; }
+
+/* ── LEGEND ── */
+.legend { display:flex; flex-wrap:wrap; gap:6px; margin-top:10px; }
+.leg-item { display:flex; align-items:center; gap:5px; font-size:11px; color:var(--text2); }
+.leg-swatch { width:12px; height:12px; border-radius:3px; flex-shrink:0; }
+
+/* ── FORMS ── */
+.form-grid { display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-bottom:1rem; }
+@media(max-width:600px){ .form-grid { grid-template-columns:1fr; } }
+.form-full { grid-column:1/-1; }
+.field { display:flex; flex-direction:column; gap:5px; }
+.field label { font-size:12px; font-weight:600; color:var(--text2); }
+.field select, .field input, .field textarea {
+  background:var(--bg); border:1px solid var(--border2);
+  border-radius:var(--rsm); padding:8px 11px;
+  font-size:13px; color:var(--text); font-family:inherit; outline:none;
+  transition:border-color 0.15s, box-shadow 0.15s;
+}
+.field select:focus, .field input:focus, .field textarea:focus {
+  border-color:var(--blue); box-shadow:0 0 0 3px rgba(26,106,191,0.1);
+}
+.field textarea { min-height:90px; resize:vertical; }
+
+.run-btn {
+  width:100%; padding:11px; font-size:14px; font-weight:600;
+  cursor:pointer; border-radius:var(--rsm);
+  border:none; background:var(--blue); color:#fff;
+  font-family:inherit; transition:background 0.15s, transform 0.1s;
+}
+.run-btn:hover { background:#155a9e; }
+.run-btn:active { transform:scale(0.99); }
+.run-btn:disabled { opacity:0.45; cursor:not-allowed; transform:none; }
+
+.ai-result {
+  margin-top:1rem; background:var(--bg);
+  border:1px solid var(--border); border-radius:var(--radius); padding:1.25rem;
+}
+.ai-result pre {
+  font-family:inherit; font-size:13px; line-height:1.8;
+  white-space:pre-wrap; color:var(--text);
+}
+
+/* ── CHIPS ── */
+.chips { display:flex; flex-wrap:wrap; gap:6px; margin-bottom:12px; }
+.chip {
+  padding:5px 13px; border-radius:99px; font-size:12px; cursor:pointer;
+  border:1px solid var(--border2); background:var(--bg); color:var(--text2);
+  transition:all 0.15s; font-family:inherit;
+}
+.chip:hover { background:var(--bg2); color:var(--text); }
+.chip.on { background:var(--blue-bg); color:var(--blue-tx); border-color:#9dc4ef; }
+
+.loading::after { content:'...'; animation:ell 1s infinite steps(3); }
+@keyframes ell { 0%{content:'.'} 33%{content:'..'} 66%{content:'...'} }
+
+/* ── CARDS GRID (process) ── */
+.section-card {
+  background:var(--bg); border:1px solid var(--border);
+  border-radius:var(--radius); padding:1.5rem;
+}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">
+    <div class="logo-icon">ML</div>
+    <div>
+      <div style="font-size:14px;font-weight:600;letter-spacing:-0.01em">Manufacturing Lab</div>
+    </div>
+  </div>
+  <span class="priv-badge">⚠ Private repo only</span>
+</header>
+
+<div class="container">
+
+  <div class="tab-bar">
+    <button class="tab active" onclick="switchTab('diagrams')">Diagrams</button>
+    <button class="tab" onclick="switchTab('process')">Process selector</button>
+    <button class="tab" onclick="switchTab('defect')">Defect detective</button>
+  </div>
+
+  <!-- ══════════════════ TAB 1: DIAGRAMS ══════════════════ -->
+  <div class="panel active" id="tab-diagrams">
+    <div class="diag-selector">
+      <button class="diag-btn active" onclick="selectDiag('fec',this)">Fe-C phase diagram</button>
+      <button class="diag-btn" onclick="selectDiag('ttt',this)">TTT diagram (eutectoid steel)</button>
+      <button class="diag-btn" onclick="selectDiag('stress',this)">Stress-strain curves</button>
+      <button class="diag-btn" onclick="selectDiag('fld',this)">Forming limit diagram</button>
+    </div>
+
+    <!-- FE-C -->
+    <div id="diag-fec" class="diag-wrap">
+      <div class="canvas-card">
+        <canvas id="fecCanvas" height="430"></canvas>
+        <div class="cursor-info" id="cursorInfo">Hover to read coordinates · click to analyse</div>
+      </div>
+      <div class="side-panel" id="fecResult">
+        <div class="result-label">Phase analysis</div>
+        <p class="hint">Click anywhere on the diagram to see which phases are present, the microstructure name, and lever rule fractions.</p>
+        <div class="legend" style="margin-top:16px">
+          <div class="leg-item"><div class="leg-swatch" style="background:#c8dff5"></div>Liquid</div>
+          <div class="leg-item"><div class="leg-swatch" style="background:#b8e8d4"></div>γ Austenite</div>
+          <div class="leg-item"><div class="leg-swatch" style="background:#fde8b8"></div>α Ferrite / P+F</div>
+          <div class="leg-item"><div class="leg-swatch" style="background:#f8cfc8"></div>P+Fe₃C</div>
+          <div class="leg-item"><div class="leg-swatch" style="background:#ddd8f8"></div>γ+Fe₃C</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- TTT -->
+    <div id="diag-ttt" class="diag-wrap" style="display:none">
+      <div class="canvas-card">
+        <canvas id="tttCanvas" height="430"></canvas>
+        <div class="diag-desc">TTT diagram for eutectoid steel (0.77% C). Shows isothermal transformation start/finish curves. Click a point to identify the transformation product.</div>
+      </div>
+      <div class="side-panel" id="tttResult">
+        <div class="result-label">Transformation product</div>
+        <p class="hint">Click on the TTT diagram to identify the microstructure formed at that temperature and time combination.</p>
+        <div class="legend" style="margin-top:16px">
+          <div class="leg-item"><div class="leg-swatch" style="background:#d4edda"></div>Pearlite</div>
+          <div class="leg-item"><div class="leg-swatch" style="background:#fff3cd"></div>Bainite</div>
+          <div class="leg-item"><div class="leg-swatch" style="background:#f8d7da"></div>Martensite</div>
+          <div class="leg-item"><div class="leg-swatch" style="background:#e8f1fb"></div>Austenite</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- STRESS-STRAIN -->
+    <div id="diag-stress" class="diag-wrap" style="display:none">
+      <div class="canvas-card">
+        <canvas id="ssCanvas" height="430"></canvas>
+        <div class="diag-desc">Schematic stress-strain curves for key material classes. Hover to read values. Click a curve to get exam notes on that material behaviour.</div>
+      </div>
+      <div class="side-panel" id="ssResult">
+        <div class="result-label">Material info</div>
+        <p class="hint">Click on any curve to see key parameters and exam notes for that material type.</p>
+        <div class="legend" style="margin-top:16px">
+          <div class="leg-item"><div class="leg-swatch" style="background:#1a6abf"></div>Low-carbon steel</div>
+          <div class="leg-item"><div class="leg-swatch" style="background:#b02a2a"></div>High-carbon steel</div>
+          <div class="leg-item"><div class="leg-swatch" style="background:#3a6e10"></div>Aluminium alloy</div>
+          <div class="leg-item"><div class="leg-swatch" style="background:#8a5200"></div>Thermoplastic</div>
+          <div class="leg-item"><div class="leg-swatch" style="background:#5340b8"></div>Ceramic</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- FLD -->
+    <div id="diag-fld" class="diag-wrap" style="display:none">
+      <div class="canvas-card">
+        <canvas id="fldCanvas" height="430"></canvas>
+        <div class="diag-desc">Forming Limit Diagram (FLD). The FLC separates safe from failed strain states in sheet metal forming. Click a point to assess formability.</div>
+      </div>
+      <div class="side-panel" id="fldResult">
+        <div class="result-label">Formability assessment</div>
+        <p class="hint">Click anywhere on the diagram to assess whether that combination of major and minor strains is safe, near the limit, or will cause failure.</p>
+        <div class="legend" style="margin-top:16px">
+          <div class="leg-item"><div class="leg-swatch" style="background:#d4edda"></div>Safe zone</div>
+          <div class="leg-item"><div class="leg-swatch" style="background:#fff3cd"></div>Marginal (within 10%)</div>
+          <div class="leg-item"><div class="leg-swatch" style="background:#f8d7da"></div>Failure zone</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══════════════════ TAB 2: PROCESS SELECTOR ══════════════════ -->
+  <div class="panel" id="tab-process">
+    <div class="section-card">
+      <div class="form-grid">
+        <div class="field">
+          <label>Material</label>
+          <select id="ps-mat">
+            <option>Steel (low carbon)</option>
+            <option>Steel (high carbon)</option>
+            <option>Cast iron</option>
+            <option>Aluminium alloy</option>
+            <option>Thermoplastic (ABS / PP / PE)</option>
+            <option>Thermoset (epoxy)</option>
+            <option>Ceramic / glass</option>
+            <option>CFRP composite</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>Part geometry</label>
+          <select id="ps-geo">
+            <option>Thin-walled shell / enclosure</option>
+            <option>Solid block / billet</option>
+            <option>Flat sheet / plate</option>
+            <option>Complex 3D form</option>
+            <option>Long profile / bar</option>
+            <option>Hollow tube</option>
+            <option>Fibre-reinforced panel</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>Annual volume</label>
+          <select id="ps-vol">
+            <option>Prototype / 1–10 parts</option>
+            <option>Low volume (10–1 000)</option>
+            <option>Medium volume (1 000–100 000)</option>
+            <option>High volume (100 000+)</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>Tolerance requirement</label>
+          <select id="ps-tol">
+            <option>Loose (±1 mm acceptable)</option>
+            <option>Medium (±0.1 mm)</option>
+            <option>Tight (±0.01 mm)</option>
+          </select>
+        </div>
+        <div class="field form-full">
+          <label>Special requirements (optional)</label>
+          <input type="text" id="ps-spec" placeholder="e.g. must be weldable, food-safe, near-net-shape…">
+        </div>
+      </div>
+      <button class="run-btn" id="ps-btn" onclick="runProcessSelector()">Recommend manufacturing process →</button>
+      <div class="ai-result" id="ps-result" style="display:none">
+        <div class="result-label">Recommendation</div>
+        <pre id="ps-text"></pre>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══════════════════ TAB 3: DEFECT DETECTIVE ══════════════════ -->
+  <div class="panel" id="tab-defect">
+    <div class="section-card">
+      <div class="result-label" style="margin-bottom:8px">Quick presets</div>
+      <div class="chips">
+        <button class="chip" onclick="setChip(this,'Steel bar cracked after quenching — surface fine, core brittle fracture')">Quench crack</button>
+        <button class="chip" onclick="setChip(this,'Injection moulded ABS part has sink marks on flat face, wall is 4 mm thick')">Sink marks</button>
+        <button class="chip" onclick="setChip(this,'Weld bead shows porosity bubbles along fusion line, electrode was damp')">Weld porosity</button>
+        <button class="chip" onclick="setChip(this,'Sheet metal deep draw cup has tearing at the bottom radius')">Draw tearing</button>
+        <button class="chip" onclick="setChip(this,'Cast aluminium housing has large shrinkage cavity in the thickest section')">Shrinkage cavity</button>
+        <button class="chip" onclick="setChip(this,'Hardened steel tool shows white layer and rehardening cracks after grinding')">Grinding burn</button>
+        <button class="chip" onclick="setChip(this,'CFRP panel shows delamination after autoclave cure — voids visible on cross-section')">CFRP delamination</button>
+        <button class="chip" onclick="setChip(this,'3D printed titanium part has residual stress warping after SLM build')">SLM warping</button>
+      </div>
+      <div class="field" style="margin-bottom:12px">
+        <label>Describe the defect or failure</label>
+        <textarea id="dd-input" placeholder="e.g. Steel shaft fractured after heat treatment — outer surface looks fine but fracture surface is coarse and crystalline…"></textarea>
+      </div>
+      <button class="run-btn" id="dd-btn" onclick="runDefectDetective()">Diagnose failure →</button>
+      <div class="ai-result" id="dd-result" style="display:none">
+        <div class="result-label">Diagnosis</div>
+        <pre id="dd-text"></pre>
+      </div>
+    </div>
+  </div>
+
+</div><!-- /container -->
+
+<script>
+/* ─── API KEY ── ⚠️ PRIVATE REPO ONLY ─────────────────────────────────── */
+const API_KEY = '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';
+/* ──────────────────────────────────────────────────────────────────────── */
+
+/* ══ TAB / DIAGRAM SWITCHING ══ */
+function switchTab(id){
+  document.querySelectorAll('.tab').forEach((t,i)=>t.classList.toggle('active',['diagrams','process','defect'][i]===id));
+  document.querySelectorAll('.panel').forEach(p=>p.classList.remove('active'));
+  document.getElementById('tab-'+id).classList.add('active');
+  if(id==='diagrams') setTimeout(()=>{ drawActive(); },50);
+}
+
+let activeDiag='fec';
+function selectDiag(id, btn){
+  document.querySelectorAll('.diag-btn').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  ['fec','ttt','stress','fld'].forEach(d=>{
+    document.getElementById('diag-'+d).style.display = d===id?'':'none';
+  });
+  activeDiag=id;
+  setTimeout(drawActive,50);
+}
+function drawActive(){
+  if(activeDiag==='fec') drawFec();
+  else if(activeDiag==='ttt') drawTTT();
+  else if(activeDiag==='stress') drawStress();
+  else if(activeDiag==='fld') drawFLD();
+}
+
+/* ══════════════ FE-C DIAGRAM ══════════════ */
+const CMAX=6.67,TMIN=600,TMAX=1600;
+let fW,fH,cX=-1,cY=-1;
+const cToX=c=>44+(c/CMAX)*(fW-64);
+const tToY=t=>16+(1-(t-TMIN)/(TMAX-TMIN))*(fH-48);
+const xToC=x=>Math.max(0,Math.min(CMAX,((x-44)/(fW-64))*CMAX));
+const yToT=y=>Math.max(TMIN,Math.min(TMAX,TMAX-((y-16)/(fH-48))*(TMAX-TMIN)));
+
+function drawFec(){
+  const canvas=document.getElementById('fecCanvas');
+  const dpr=window.devicePixelRatio||1;
+  fW=canvas.parentElement.clientWidth; fH=430;
+  canvas.width=fW*dpr; canvas.height=fH*dpr;
+  canvas.style.width=fW+'px'; canvas.style.height=fH+'px';
+  const ctx=canvas.getContext('2d'); ctx.scale(dpr,dpr);
+
+  const regions=[
+    {c:'rgba(180,210,240,0.45)', pts:[[0,TMAX],[0.09,1493],[0.17,1493],[2.14,1147],[4.3,1147],[6.67,1227],[6.67,TMAX]]},
+    {c:'rgba(160,220,190,0.45)', pts:[[0,912],[0.09,1493],[0.17,1493],[2.14,1147],[0.77,727],[0.02,727],[0,912]]},
+    {c:'rgba(250,220,160,0.45)', pts:[[0,912],[0.02,727],[0.77,727],[0,912]]},
+    {c:'rgba(250,220,160,0.35)', pts:[[0.02,727],[0.77,727],[0.0008,600],[0,TMIN]]},
+    {c:'rgba(245,185,175,0.5)',  pts:[[0.77,727],[2.14,1147],[6.67,723],[0.77,727]]},
+    {c:'rgba(200,185,240,0.45)', pts:[[2.14,1147],[6.67,1227],[6.67,723],[2.14,1147]]},
+  ];
+  regions.forEach(r=>{
+    ctx.beginPath();
+    r.pts.forEach(([c,t],i)=>i?ctx.lineTo(cToX(c),tToY(t)):ctx.moveTo(cToX(c),tToY(t)));
+    ctx.closePath(); ctx.fillStyle=r.c; ctx.fill();
+  });
+
+  ctx.strokeStyle='#888'; ctx.lineWidth=1.5; ctx.setLineDash([]);
+  [[0,1539,0.09,1493],[0.09,1493,0.17,1493],[0.17,1493,2.14,1147],
+   [2.14,1147,4.3,1147],[4.3,1147,6.67,1227],[2.14,1147,6.67,1147],
+   [0,912,0.77,727],[0.77,727,2.14,1147],[0.02,727,0,912]].forEach(([c1,t1,c2,t2])=>{
+    ctx.beginPath(); ctx.moveTo(cToX(c1),tToY(t1)); ctx.lineTo(cToX(c2),tToY(t2)); ctx.stroke();
+  });
+
+  ctx.strokeStyle='#c07800'; ctx.lineWidth=1; ctx.setLineDash([5,3]);
+  [[0,1147,6.67,1147],[0,727,6.67,727]].forEach(([c1,t1,c2,t2])=>{
+    ctx.beginPath(); ctx.moveTo(cToX(c1),tToY(t1)); ctx.lineTo(cToX(c2),tToY(t2)); ctx.stroke();
+  });
+  ctx.setLineDash([]);
+
+  ctx.font='10px system-ui,sans-serif'; ctx.textAlign='center';
+  [{t:'Liquid',c:3.2,temp:1420,col:'#1a5c9a'},
+   {t:'γ Austenite',c:0.8,temp:1040,col:'#0d6040'},
+   {t:'α + γ',c:0.35,temp:830,col:'#8a5200'},
+   {t:'α Ferrite',c:0.006,temp:670,col:'#3a6e10'},
+   {t:'P + Ferrite',c:0.32,temp:645,col:'#555'},
+   {t:'P + Fe₃C',c:1.3,temp:630,col:'#555'},
+   {t:'γ + Fe₃C',c:4.6,temp:950,col:'#4330a0'},
+   {t:'1147°C eutectic',c:5.0,temp:1158,col:'#c07800'},
+   {t:'727°C eutectoid',c:4.8,temp:737,col:'#c07800'},
+  ].forEach(l=>{ ctx.fillStyle=l.col; ctx.fillText(l.t,cToX(l.c),tToY(l.temp)); });
+
+  [{c:0.77,t:727,lbl:'S'},{c:2.14,t:1147,lbl:'E'},{c:4.3,t:1147,lbl:'C'}].forEach(p=>{
+    ctx.beginPath(); ctx.arc(cToX(p.c),tToY(p.t),4,0,Math.PI*2);
+    ctx.fillStyle='#b02a2a'; ctx.fill();
+    ctx.fillStyle='#b02a2a'; ctx.font='bold 10px system-ui'; ctx.textAlign='left';
+    ctx.fillText(p.lbl,cToX(p.c)+6,tToY(p.t)-4);
+  });
+
+  ctx.fillStyle='#666'; ctx.font='11px system-ui'; ctx.textAlign='center';
+  for(let c=0;c<=6;c++) ctx.fillText(c+'%',cToX(c),fH-6);
+  ctx.textAlign='right';
+  for(let t=700;t<=1500;t+=100) ctx.fillText(t+'°',40,tToY(t)+4);
+  ctx.fillStyle='#666'; ctx.textAlign='center';
+  ctx.fillText('Carbon content (% C)',fW/2,fH-1);
+
+  if(cX>=0){
+    const x=cToX(cX),y=tToY(cY);
+    ctx.beginPath(); ctx.arc(x,y,6,0,Math.PI*2); ctx.fillStyle='#b02a2a'; ctx.fill();
+    ctx.beginPath(); ctx.moveTo(x-14,y); ctx.lineTo(x+14,y); ctx.moveTo(x,y-14); ctx.lineTo(x,y+14);
+    ctx.strokeStyle='#b02a2a'; ctx.lineWidth=1.5; ctx.stroke();
+  }
+}
+
+function analysePoint(C,T){
+  let region='',phases=[],micro='',levers=[],colors=[];
+  if(T>1539||(T>1493&&C<0.09)||(T>1147&&C>=0.17&&C<2.14)||(T>1227&&C>=4.3)){
+    region='Liquid'; phases=['Liquid']; colors=[''];
+  } else if(T>1493&&C>=0.09&&C<=0.17){
+    region='δ Ferrite + Liquid'; phases=['δ Ferrite','Liquid']; colors=['green',''];
+  } else if(T>1147&&C>2.14&&C<=4.3){
+    region='γ Austenite'; phases=['γ Austenite']; micro='Hypoeutectic cast iron'; colors=['green'];
+  } else if(T>1147&&C>4.3){
+    region='Liquid + Fe₃C'; phases=['Liquid','Fe₃C Cementite']; micro='Hypereutectic cast iron'; colors=['','amber'];
+  } else if(T>727&&C<=0.02){
+    region='α Ferrite'; phases=['α Ferrite']; colors=['green'];
+  } else if(T>727&&C>0.02&&C<0.77){
+    region='α Ferrite + γ Austenite'; phases=['α Ferrite','γ Austenite']; micro='Hypoeutectoid — two-phase region'; colors=['green',''];
+    const fG=(C-0.02)/(0.77-0.02)*100;
+    levers=[{l:'γ Austenite',v:fG.toFixed(1)+'%'},{l:'α Ferrite',v:(100-fG).toFixed(1)+'%'}];
+  } else if(T>727&&C>0.77&&C<=2.14){
+    region='γ Austenite + Fe₃C'; phases=['γ Austenite','Fe₃C Cementite']; micro='Hypereutectoid — two-phase region'; colors=['','amber'];
+    const fC=(C-0.77)/(6.67-0.77)*100;
+    levers=[{l:'γ Austenite',v:(100-fC).toFixed(1)+'%'},{l:'Fe₃C',v:fC.toFixed(1)+'%'}];
+  } else if(T<=727&&C<=0.02){
+    region='α Ferrite'; phases=['α Ferrite']; micro='Ultra-low carbon / pure iron'; colors=['green'];
+  } else if(T<=727&&C>0.02&&C<0.77){
+    region='Pearlite + Pro-eutectoid Ferrite'; phases=['Pearlite (α+Fe₃C lamellar)','Pro-eutectoid α Ferrite']; micro='Hypoeutectoid steel — cooled below A₁'; colors=['amber','green'];
+    const fP=C/0.77*100;
+    levers=[{l:'Pearlite',v:fP.toFixed(1)+'%'},{l:'Pro-eutect. Ferrite',v:(100-fP).toFixed(1)+'%'}];
+  } else if(Math.abs(C-0.77)<0.01&&T<=727){
+    region='100% Pearlite'; phases=['Pearlite (α+Fe₃C lamellar)']; micro='Eutectoid steel'; colors=['amber'];
+  } else if(T<=727&&C>0.77&&C<=2.14){
+    region='Pearlite + Pro-eutectoid Cementite'; phases=['Pearlite (α+Fe₃C lamellar)','Pro-eutectoid Fe₃C']; micro='Hypereutectoid steel — cooled below A₁'; colors=['amber','amber'];
+    const fP=(6.67-C)/(6.67-0.77)*100;
+    levers=[{l:'Pearlite',v:fP.toFixed(1)+'%'},{l:'Pro-eutect. Fe₃C',v:(100-fP).toFixed(1)+'%'}];
+  } else if(C>2.14){
+    region='Cast iron region (Ledeburite)'; phases=['Pearlite','Fe₃C (ledeburite network)']; micro='Cast iron — C > 2.14%'; colors=['amber','amber'];
+  } else { region='α Ferrite'; phases=['α Ferrite']; colors=['green']; }
+
+  document.getElementById('fecResult').innerHTML=`
+    <div class="result-label">Phase analysis</div>
+    <div class="coords">${C.toFixed(2)}% C &nbsp;·&nbsp; ${Math.round(T)} °C</div>
+    <div class="region-name">${region}</div>
+    ${micro?`<div class="micro-name">${micro}</div>`:''}
+    <div style="margin-bottom:12px">${phases.map((p,i)=>`<span class="phase-badge ${colors[i]||''}">${p}</span>`).join('')}</div>
+    ${levers.length?`<div class="result-label" style="margin-top:4px">Lever rule</div>${levers.map(l=>`<div class="lever-row"><span>${l.l}</span><span>${l.v}</span></div>`).join('')}`:''}
+  `;
+}
+
+const fecCanvas=document.getElementById('fecCanvas');
+fecCanvas.addEventListener('click',e=>{
+  const r=fecCanvas.getBoundingClientRect();
+  cX=xToC((e.clientX-r.left)*(fecCanvas.width/fecCanvas.offsetWidth/window.devicePixelRatio));
+  cY=yToT((e.clientY-r.top)*(fecCanvas.height/fecCanvas.offsetHeight/window.devicePixelRatio));
+  // simpler with CSS pixel coords
+  cX=xToC(e.clientX-r.left); cY=yToT(e.clientY-r.top);
+  document.getElementById('cursorInfo').textContent=`${cX.toFixed(2)}% C · ${Math.round(cY)} °C`;
+  drawFec(); analysePoint(cX,cY);
+});
+fecCanvas.addEventListener('mousemove',e=>{
+  const r=fecCanvas.getBoundingClientRect();
+  const C=xToC(e.clientX-r.left), T=yToT(e.clientY-r.top);
+  document.getElementById('cursorInfo').textContent=`${C.toFixed(2)}% C · ${Math.round(T)} °C — click to analyse`;
+});
+
+/* ══════════════ TTT DIAGRAM ══════════════ */
+function drawTTT(){
+  const canvas=document.getElementById('tttCanvas');
+  const dpr=window.devicePixelRatio||1;
+  const W=canvas.parentElement.clientWidth, H=430;
+  canvas.width=W*dpr; canvas.height=H*dpr;
+  canvas.style.width=W+'px'; canvas.style.height=H+'px';
+  const ctx=canvas.getContext('2d'); ctx.scale(dpr,dpr);
+
+  /* log-time axis: 0.1s to 10^6s, temp axis: 100–750°C */
+  const TMIN_T=100, TMAX_T=750, LMIN=Math.log10(0.1), LMAX=6;
+  const pad={l:52,r:20,t:20,b:36};
+  const iW=W-pad.l-pad.r, iH=H-pad.t-pad.b;
+  const tX=lt=>pad.l+(lt-LMIN)/(LMAX-LMIN)*iW;
+  const tY=t=>pad.t+(1-(t-TMIN_T)/(TMAX_T-TMIN_T))*iH;
+
+  /* Regions fill */
+  /* Austenite (above start curves) */
+  ctx.fillStyle='rgba(180,215,245,0.35)';
+  ctx.fillRect(pad.l,pad.t,iW,iH);
+
+  /* Pearlite region: ~550-727°C, start ~1s, finish ~10^4s */
+  const pearlStart=[[0,727],[0.1,727],[0.3,710],[0.6,690],[1,670],[2,650],[5,630],[10,610],[20,590],[40,580],[80,572],[150,568],[300,570],[600,575],[1200,582],[2500,590]];
+  const pearlFin=pearlStart.map(([t,T])=>[t*10,T]);
+  function drawRegion(startPts, finPts, color){
+    ctx.beginPath();
+    startPts.forEach(([t,T],i)=>{ const lx=Math.log10(t); i===0?ctx.moveTo(tX(lx),tY(T)):ctx.lineTo(tX(lx),tY(T)); });
+    [...finPts].reverse().forEach(([t,T])=>ctx.lineTo(tX(Math.log10(t)),tY(T)));
+    ctx.closePath(); ctx.fillStyle=color; ctx.fill();
+  }
+  /* Bainite region: ~250-550°C */
+  const bainStart=[[0.5,550],[1,530],[2,510],[5,490],[10,470],[20,450],[50,430],[100,400],[200,380],[500,360],[1000,340],[3000,320],[10000,300],[30000,280]];
+  const bainFin=bainStart.map(([t,T])=>[t*50,T]);
+  drawRegion(bainStart,bainFin,'rgba(255,235,160,0.5)');
+  drawRegion(pearlStart,pearlFin,'rgba(160,220,180,0.5)');
+
+  /* Martensite: horizontal lines at Ms=230°C, M50=170, Mf=100 */
+  const Ms=230,M50=170,Mf=100;
+  [[Ms,'Ms=230°C'],[M50,'M50'],[Mf,'Mf=100°C']].forEach(([T,lbl])=>{
+    ctx.strokeStyle='rgba(180,60,60,0.7)'; ctx.lineWidth=1; ctx.setLineDash([4,3]);
+    ctx.beginPath(); ctx.moveTo(pad.l,tY(T)); ctx.lineTo(pad.l+iW,tY(T)); ctx.stroke();
+    ctx.fillStyle='#b02a2a'; ctx.font='10px system-ui'; ctx.textAlign='left';
+    ctx.fillText(lbl,pad.l+4,tY(T)-3);
+  });
+  ctx.setLineDash([]);
+
+  /* Martensite fill below Ms */
+  ctx.fillStyle='rgba(245,170,170,0.4)';
+  ctx.fillRect(pad.l,tY(Ms),iW,tY(Mf)-tY(Ms));
+
+  /* Draw start/finish curves */
+  function drawCurve(pts, color, dash){
+    ctx.strokeStyle=color; ctx.lineWidth=2; ctx.setLineDash(dash||[]);
+    ctx.beginPath();
+    pts.forEach(([t,T],i)=>{ const lx=Math.log10(t); i===0?ctx.moveTo(tX(lx),tY(T)):ctx.lineTo(tX(lx),tY(T)); });
+    ctx.stroke(); ctx.setLineDash([]);
+  }
+  drawCurve(pearlStart,'#2a6e3a');
+  drawCurve(pearlFin,'#2a6e3a',[4,3]);
+  drawCurve(bainStart,'#8a6200');
+  drawCurve(bainFin,'#8a6200',[4,3]);
+
+  /* Labels */
+  ctx.font='11px system-ui'; ctx.textAlign='center'; ctx.fillStyle='#1a5c9a';
+  ctx.fillText('Austenite',tX(0.5),tY(680));
+  ctx.fillStyle='#2a6e3a'; ctx.fillText('Pearlite',tX(3),tY(650));
+  ctx.fillStyle='#8a6200'; ctx.fillText('Bainite',tX(3.5),tY(430));
+  ctx.fillStyle='#b02a2a'; ctx.fillText('Martensite',tX(2),tY(160));
+
+  /* Axes */
+  ctx.fillStyle='#666'; ctx.font='11px system-ui';
+  for(let lg=LMIN;lg<=LMAX;lg++){
+    const labels2={'-1':'0.1s','0':'1s','1':'10s','2':'100s','3':'1ks','4':'10ks','5':'100ks','6':'1Ms'};
+    ctx.textAlign='center'; ctx.fillText(labels2[lg]||'',tX(lg),H-6);
+    ctx.strokeStyle='#ddd'; ctx.lineWidth=0.5;
+    ctx.beginPath(); ctx.moveTo(tX(lg),pad.t); ctx.lineTo(tX(lg),pad.t+iH); ctx.stroke();
+  }
+  ctx.textAlign='right';
+  for(let t2=TMIN_T;t2<=TMAX_T;t2+=50){
+    ctx.fillText(t2+'°C',pad.l-4,tY(t2)+4);
+    ctx.strokeStyle='#eee'; ctx.lineWidth=0.5;
+    ctx.beginPath(); ctx.moveTo(pad.l,tY(t2)); ctx.lineTo(pad.l+iW,tY(t2)); ctx.stroke();
+  }
+  ctx.fillStyle='#666'; ctx.textAlign='center';
+  ctx.fillText('Time (log scale)',pad.l+iW/2,H-1);
+  ctx.save(); ctx.translate(14,pad.t+iH/2); ctx.rotate(-Math.PI/2);
+  ctx.fillText('Temperature (°C)',0,0); ctx.restore();
+
+  /* Clicked point */
+  if(tttCX>=0){
+    ctx.beginPath(); ctx.arc(tttCX,tttCY,6,0,Math.PI*2);
+    ctx.fillStyle='#b02a2a'; ctx.fill();
+  }
+}
+
+let tttCX=-1,tttCY=-1;
+const tttCanvas=document.getElementById('tttCanvas');
+tttCanvas.addEventListener('click',e=>{
+  const r=tttCanvas.getBoundingClientRect();
+  tttCX=e.clientX-r.left; tttCY=e.clientY-r.top;
+  const W=tttCanvas.parentElement.clientWidth, H=430;
+  const pad={l:52,r:20,t:20,b:36};
+  const iW=W-pad.l-pad.r, iH=H-pad.t-pad.b;
+  const TMIN_T=100,TMAX_T=750,LMIN=Math.log10(0.1),LMAX=6;
+  const logT=LMIN+((tttCX-pad.l)/iW)*(LMAX-LMIN);
+  const t2=Math.pow(10,logT);
+  const T=TMAX_T-((tttCY-pad.t)/iH)*(TMAX_T-TMIN_T);
+  drawTTT();
+
+  let product='',notes='';
+  if(T<100){ product='Below Mf — fully Martensitic'; notes='All austenite has transformed to martensite. Max hardness achieved. Very brittle — tempering required.'; }
+  else if(T<230){ product='Martensite (+ some retained austenite)'; notes='Below Ms line. Diffusionless shear transformation. BCT crystal structure. Hard (up to ~65 HRC) and brittle. Key exam point: no diffusion occurs — transformation is athermal.'; }
+  else if(T<550 && t2>0.5 && t2<30000){ product='Bainite'; notes='Formed between Ms and ~550°C by isothermal hold. Upper bainite (>350°C): feathery Fe₃C on ferrite laths. Lower bainite (<350°C): finer, harder. Good combination of strength and toughness.'; }
+  else if(T>550 && T<727 && t2>0.5){ product='Pearlite'; notes='Eutectoid decomposition: γ → α + Fe₃C lamellar. Coarse pearlite at higher T (near 727°C), fine pearlite at lower T. Pearlite spacing determines hardness. Key exam point: coarser = softer/more ductile.'; }
+  else if(T>=727){ product='Austenite (not yet transformed)'; notes='Above A₁ line — austenite is stable. No transformation has occurred. This is the starting microstructure before any cooling or isothermal hold.'; }
+  else { product='Austenite (incubation period)'; notes='Transformation has not started yet at this time. To the left of the start curve — still in the austenite field.'; }
+
+  document.getElementById('tttResult').innerHTML=`
+    <div class="result-label">Transformation product</div>
+    <div class="coords">T = ${Math.round(T)} °C &nbsp;·&nbsp; t = ${t2<1?t2.toFixed(2):t2<100?t2.toFixed(0):t2<1000?(t2/1000).toFixed(1)+'k':Math.round(t2/1000)+'k'}s</div>
+    <div class="region-name" style="font-size:14px;margin-bottom:8px">${product}</div>
+    <p style="font-size:13px;line-height:1.7;color:#444">${notes}</p>
+  `;
+});
+
+/* ══════════════ STRESS-STRAIN ══════════════ */
+const SS_CURVES=[
+  {name:'Low-carbon steel',col:'#1a6abf',E:200,ys:250,uts:420,ef:0.25,hasYield:true,
+   note:'Clear upper/lower yield point (Lüders band effect). YS ~250 MPa, UTS ~420 MPa, elongation ~25%. Strain hardening after yield. Used in sheet forming, structural components.'},
+  {name:'High-carbon steel',col:'#b02a2a',E:210,ys:700,uts:900,ef:0.08,hasYield:false,
+   note:'No distinct yield point — use 0.2% offset method. High UTS ~900 MPa but low ductility (~8%). Used for springs, cutting tools. Risk of brittle fracture.'},
+  {name:'Aluminium alloy',col:'#3a6e10',E:70,ys:300,uts:360,ef:0.12,hasYield:false,
+   note:'Lower E (70 GPa vs 200 GPa steel) but good strength-to-weight ratio. No clear yield — 0.2% offset. Al 2024-T3: YS ~300 MPa. Key in aerospace forming.'},
+  {name:'Thermoplastic (ABS)',col:'#8a5200',E:2.5,ys:40,uts:45,ef:0.04,hasYield:true,
+   note:'Very low E (~2–3 GPa). Yield stress ~40 MPa. Large viscoelastic region. Behaviour is rate- and temperature-dependent — key for injection moulding analysis.'},
+  {name:'Ceramic (Al₂O₃)',col:'#5340b8',E:380,ys:300,uts:300,ef:0.001,hasYield:false,
+   note:'Linear elastic to brittle fracture — no plastic deformation. Very high E (~380 GPa) and hardness but extremely brittle. Weibull statistics govern failure. No forming — net-shape only.'},
+];
+
+function drawStress(){
+  const canvas=document.getElementById('ssCanvas');
+  const dpr=window.devicePixelRatio||1;
+  const W=canvas.parentElement.clientWidth, H=430;
+  canvas.width=W*dpr; canvas.height=H*dpr;
+  canvas.style.width=W+'px'; canvas.style.height=H+'px';
+  const ctx=canvas.getContext('2d'); ctx.scale(dpr,dpr);
+  const pad={l:58,r:20,t:20,b:36};
+  const iW=W-pad.l-pad.r, iH=H-pad.t-pad.b;
+  const SMAX=1000, EMAX=0.30;
+  const sX=e=>pad.l+(e/EMAX)*iW;
+  const sY=s=>pad.t+(1-s/SMAX)*iH;
+
+  ctx.fillStyle='#fafaf8'; ctx.fillRect(0,0,W,H);
+
+  /* Grid */
+  ctx.strokeStyle='#eee'; ctx.lineWidth=0.5;
+  for(let s=0;s<=SMAX;s+=100){ ctx.beginPath(); ctx.moveTo(pad.l,sY(s)); ctx.lineTo(pad.l+iW,sY(s)); ctx.stroke(); }
+  for(let e=0;e<=EMAX;e+=0.05){ ctx.beginPath(); ctx.moveTo(sX(e),pad.t); ctx.lineTo(sX(e),pad.t+iH); ctx.stroke(); }
+
+  SS_CURVES.forEach((cv,idx)=>{
+    ctx.strokeStyle=cv.col; ctx.lineWidth=2.2; ctx.setLineDash([]);
+    ctx.beginPath();
+    /* Elastic */
+    const eAtYS=cv.ys/cv.E/1000;
+    ctx.moveTo(sX(0),sY(0)); ctx.lineTo(sX(eAtYS),sY(cv.ys));
+    if(cv.name==='Ceramic (Al₂O₃)'){
+      ctx.lineTo(sX(cv.ef),sY(cv.uts));
+    } else if(cv.hasYield && cv.name.includes('steel')){
+      /* Lüders plateau */
+      ctx.lineTo(sX(eAtYS+0.01),sY(cv.ys*0.97));
+      ctx.lineTo(sX(eAtYS+0.03),sY(cv.ys*0.97));
+      const steps=30;
+      for(let i=0;i<=steps;i++){
+        const ef2=eAtYS+0.03+i/steps*(cv.ef-eAtYS-0.03);
+        const sf=cv.ys*0.97 + (cv.uts-cv.ys*0.97)*Math.pow(i/steps,0.4);
+        ctx.lineTo(sX(ef2),sY(sf));
+      }
+    } else if(cv.hasYield){
+      const steps=30;
+      for(let i=0;i<=steps;i++){
+        const ef2=eAtYS+i/steps*(cv.ef-eAtYS);
+        const sf=cv.ys+(cv.uts-cv.ys)*Math.pow(i/steps,0.5);
+        ctx.lineTo(sX(ef2),sY(sf));
+      }
+    } else {
+      const steps=40;
+      for(let i=0;i<=steps;i++){
+        const ef2=eAtYS+i/steps*(cv.ef-eAtYS);
+        const sf=cv.ys+(cv.uts-cv.ys)*Math.sin(i/steps*Math.PI/2)*0.8+cv.ys*0.2*(i/steps);
+        ctx.lineTo(sX(Math.min(ef2,EMAX)),sY(Math.min(sf,SMAX)));
+      }
+    }
+    ctx.stroke();
+    /* Label at end */
+    const lx=sX(Math.min(cv.ef+0.005,EMAX-0.01));
+    const ly=sY(cv.uts*0.95);
+    ctx.fillStyle=cv.col; ctx.font='bold 10px system-ui'; ctx.textAlign='left';
+    ctx.fillText(cv.name,lx,ly);
+  });
+
+  /* Axes */
+  ctx.fillStyle='#555'; ctx.font='11px system-ui';
+  for(let s=0;s<=SMAX;s+=100){ ctx.textAlign='right'; ctx.fillText(s,pad.l-5,sY(s)+4); }
+  for(let e=0;e<=EMAX;e+=0.05){ ctx.textAlign='center'; ctx.fillText((e*100).toFixed(0)+'%',sX(e),pad.t+iH+14); }
+  ctx.fillStyle='#666'; ctx.textAlign='center';
+  ctx.fillText('Strain (%)',pad.l+iW/2,H-2);
+  ctx.save(); ctx.translate(14,pad.t+iH/2); ctx.rotate(-Math.PI/2);
+  ctx.fillText('Stress (MPa)',0,0); ctx.restore();
+}
+
+const ssCanvas=document.getElementById('ssCanvas');
+ssCanvas.addEventListener('click',e=>{
+  const r=ssCanvas.getBoundingClientRect();
+  const mx=e.clientX-r.left, my=e.clientY-r.top;
+  const W=ssCanvas.parentElement.clientWidth,H=430;
+  const pad={l:58,r:20,t:20,b:36};
+  const iW=W-pad.l-pad.r,iH=H-pad.t-pad.b;
+  const EMAX=0.30;
+  let closest=null,minD=40;
+  SS_CURVES.forEach(cv=>{
+    const ex=(cv.ef+cv.ys/cv.E/1000)/2;
+    const sx=pad.l+(ex/EMAX)*iW;
+    const sy=pad.t+(1-cv.uts/1000)*iH;
+    const d=Math.hypot(mx-sx,my-sy);
+    if(d<minD){ minD=d; closest=cv; }
+  });
+  /* Also check near label positions */
+  SS_CURVES.forEach(cv=>{
+    const lx=pad.l+(Math.min(cv.ef+0.005,EMAX-0.01)/EMAX)*iW;
+    const ly=pad.t+(1-cv.uts*0.95/1000)*iH;
+    const d=Math.hypot(mx-lx,my-ly);
+    if(d<60){ closest=cv; }
+  });
+  if(closest){
+    document.getElementById('ssResult').innerHTML=`
+      <div class="result-label">Material behaviour</div>
+      <div class="region-name" style="font-size:14px;margin-bottom:4px;color:${closest.col}">${closest.name}</div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:10px 0">
+        <div style="background:#f7f6f3;border-radius:6px;padding:8px;font-size:12px"><div style="color:#888;font-size:10px;text-transform:uppercase;letter-spacing:.05em;margin-bottom:3px">Young's modulus</div><strong>${closest.E} GPa</strong></div>
+        <div style="background:#f7f6f3;border-radius:6px;padding:8px;font-size:12px"><div style="color:#888;font-size:10px;text-transform:uppercase;letter-spacing:.05em;margin-bottom:3px">Yield strength</div><strong>${closest.ys} MPa</strong></div>
+        <div style="background:#f7f6f3;border-radius:6px;padding:8px;font-size:12px"><div style="color:#888;font-size:10px;text-transform:uppercase;letter-spacing:.05em;margin-bottom:3px">UTS</div><strong>${closest.uts} MPa</strong></div>
+        <div style="background:#f7f6f3;border-radius:6px;padding:8px;font-size:12px"><div style="color:#888;font-size:10px;text-transform:uppercase;letter-spacing:.05em;margin-bottom:3px">Elongation</div><strong>${(closest.ef*100).toFixed(0)}%</strong></div>
+      </div>
+      <p style="font-size:12px;line-height:1.7;color:#555">${closest.note}</p>
+    `;
+  }
+});
+
+/* ══════════════ FORMING LIMIT DIAGRAM ══════════════ */
+let fldCX=-1,fldCY=-1;
+function drawFLD(){
+  const canvas=document.getElementById('fldCanvas');
+  const dpr=window.devicePixelRatio||1;
+  const W=canvas.parentElement.clientWidth, H=430;
+  canvas.width=W*dpr; canvas.height=H*dpr;
+  canvas.style.width=W+'px'; canvas.style.height=H+'px';
+  const ctx=canvas.getContext('2d'); ctx.scale(dpr,dpr);
+  const pad={l:52,r:20,t:20,b:36};
+  const iW=W-pad.l-pad.r, iH=H-pad.t-pad.b;
+  const EMIN=-0.4,EMAX2=0.4,FMAX=0.8;
+  const fX=e2=>pad.l+(e2-EMIN)/(EMAX2-EMIN)*iW;
+  const fY=e1=>pad.t+(1-e1/FMAX)*iH;
+
+  ctx.fillStyle='#fafaf8'; ctx.fillRect(0,0,W,H);
+
+  /* FLC for mild steel (approximation) */
+  const flc=[[-0.4,0.55],[-0.3,0.48],[-0.2,0.42],[-0.1,0.37],[0,0.32],[0.1,0.36],[0.2,0.42],[0.3,0.50],[0.4,0.60]];
+
+  /* Safe zone fill */
+  ctx.beginPath();
+  ctx.moveTo(pad.l,pad.t+iH);
+  flc.forEach(([e2,e1])=>ctx.lineTo(fX(e2),fY(e1)));
+  ctx.lineTo(pad.l+iW,pad.t+iH);
+  ctx.closePath(); ctx.fillStyle='rgba(150,220,170,0.35)'; ctx.fill();
+
+  /* Failure zone fill (above FLC) */
+  ctx.beginPath();
+  flc.forEach(([e2,e1],i)=>i===0?ctx.moveTo(fX(e2),fY(e1)):ctx.lineTo(fX(e2),fY(e1)));
+  ctx.lineTo(pad.l+iW,pad.t); ctx.lineTo(pad.l,pad.t); ctx.closePath();
+  ctx.fillStyle='rgba(240,160,160,0.3)'; ctx.fill();
+
+  /* Marginal band (10% below FLC) */
+  ctx.beginPath();
+  flc.forEach(([e2,e1],i)=>{ const e1m=e1*0.9; i===0?ctx.moveTo(fX(e2),fY(e1m)):ctx.lineTo(fX(e2),fY(e1m)); });
+  flc.slice().reverse().forEach(([e2,e1])=>ctx.lineTo(fX(e2),fY(e1)));
+  ctx.closePath(); ctx.fillStyle='rgba(255,230,120,0.4)'; ctx.fill();
+
+  /* Draw FLC */
+  ctx.beginPath();
+  flc.forEach(([e2,e1],i)=>i===0?ctx.moveTo(fX(e2),fY(e1)):ctx.lineTo(fX(e2),fY(e1)));
+  ctx.strokeStyle='#b02a2a'; ctx.lineWidth=2.5; ctx.setLineDash([]); ctx.stroke();
+
+  /* Strain paths */
+  const paths=[
+    {name:'Uniaxial tension',pts:[[0,0],[0.2,0.10]],col:'#1a6abf'},
+    {name:'Plane strain',pts:[[0,0],[0,0.32]],col:'#5340b8'},
+    {name:'Biaxial stretch',pts:[[0,0],[0.25,0.25]],col:'#0d6040'},
+    {name:'Deep drawing',pts:[[0,0],[-0.2,0.15]],col:'#8a5200'},
+  ];
+  paths.forEach(p=>{
+    ctx.strokeStyle=p.col; ctx.lineWidth=1.5; ctx.setLineDash([5,3]);
+    ctx.beginPath(); p.pts.forEach(([x,y],i)=>i===0?ctx.moveTo(fX(x),fY(y)):ctx.lineTo(fX(x),fY(y))); ctx.stroke();
+    ctx.fillStyle=p.col; ctx.font='10px system-ui'; ctx.textAlign='left';
+    const last=p.pts[p.pts.length-1];
+    ctx.fillText(p.name,fX(last[0])+4,fY(last[1]));
+  });
+  ctx.setLineDash([]);
+
+  /* Labels */
+  ctx.font='bold 11px system-ui';
+  ctx.fillStyle='rgba(180,50,50,0.8)'; ctx.textAlign='center';
+  ctx.fillText('FAILURE',fX(0.1),fY(0.7));
+  ctx.fillStyle='rgba(40,130,60,0.8)';
+  ctx.fillText('SAFE',fX(0.1),fY(0.15));
+  ctx.fillStyle='#b02a2a'; ctx.font='bold 10px system-ui'; ctx.textAlign='right';
+  ctx.fillText('FLC',fX(0.4)-2,fY(0.60)-4);
+
+  /* Clicked point */
+  if(fldCX>=0){
+    ctx.beginPath(); ctx.arc(fldCX,fldCY,6,0,Math.PI*2);
+    ctx.fillStyle='#1a1a18'; ctx.fill();
+  }
+
+  /* Axes */
+  ctx.fillStyle='#555'; ctx.font='11px system-ui';
+  for(let e=-0.4;e<=0.4;e+=0.1){
+    ctx.textAlign='center'; ctx.fillText((e*100).toFixed(0)+'%',fX(e),pad.t+iH+14);
+    ctx.strokeStyle='#eee'; ctx.lineWidth=0.5;
+    ctx.beginPath(); ctx.moveTo(fX(e),pad.t); ctx.lineTo(fX(e),pad.t+iH); ctx.stroke();
+  }
+  for(let e=0;e<=FMAX;e+=0.1){
+    ctx.textAlign='right'; ctx.fillText((e*100).toFixed(0)+'%',pad.l-5,fY(e)+4);
+    ctx.strokeStyle='#eee'; ctx.lineWidth=0.5;
+    ctx.beginPath(); ctx.moveTo(pad.l,fY(e)); ctx.lineTo(pad.l+iW,fY(e)); ctx.stroke();
+  }
+  ctx.fillStyle='#666'; ctx.textAlign='center';
+  ctx.fillText('Minor strain ε₂ (%)',pad.l+iW/2,H-2);
+  ctx.save(); ctx.translate(14,pad.t+iH/2); ctx.rotate(-Math.PI/2);
+  ctx.fillText('Major strain ε₁ (%)',0,0); ctx.restore();
+}
+
+const fldCanvas=document.getElementById('fldCanvas');
+fldCanvas.addEventListener('click',e=>{
+  const r=fldCanvas.getBoundingClientRect();
+  fldCX=e.clientX-r.left; fldCY=e.clientY-r.top;
+  const W=fldCanvas.parentElement.clientWidth,H=430;
+  const pad={l:52,r:20,t:20,b:36};
+  const iW=W-pad.l-pad.r,iH=H-pad.t-pad.b;
+  const EMIN=-0.4,EMAX2=0.4,FMAX=0.8;
+  const e2=(fldCX-pad.l)/iW*(EMAX2-EMIN)+EMIN;
+  const e1=(1-(fldCY-pad.t)/iH)*FMAX;
+  drawFLD();
+
+  /* Interpolate FLC value at e2 */
+  const flc=[[-0.4,0.55],[-0.3,0.48],[-0.2,0.42],[-0.1,0.37],[0,0.32],[0.1,0.36],[0.2,0.42],[0.3,0.50],[0.4,0.60]];
+  let flcVal=0.32;
+  for(let i=0;i<flc.length-1;i++){
+    if(e2>=flc[i][0]&&e2<=flc[i+1][0]){
+      const t=(e2-flc[i][0])/(flc[i+1][0]-flc[i][0]);
+      flcVal=flc[i][1]+(flc[i+1][1]-flc[i][1])*t;
+    }
+  }
+  const margin=(flcVal-e1)/flcVal*100;
+  let status,statusCol,notes;
+  if(e1>flcVal){ status='FAILURE'; statusCol='#b02a2a'; notes='This strain state is above the FLC — necking or fracture will occur. In a real forming operation this would produce a defect (tearing). Reduce punch travel, increase blank holder force, or redesign the part geometry.'; }
+  else if(e1>flcVal*0.9){ status='MARGINAL'; statusCol='#8a5200'; notes=`Only ${margin.toFixed(0)}% safety margin to the FLC. This is in the risk zone — minor process variation could push into failure. Add safety margin by reducing forming depth or improving lubrication.`; }
+  else { status='SAFE'; statusCol='#2a6e3a'; notes=`${margin.toFixed(0)}% margin below the FLC. Forming is safe at this strain state. The material has adequate formability. Strain path determines the FLC limit — plane strain (ε₂=0) gives the lowest FLC value (most critical).`; }
+
+  /* Determine strain path */
+  let pathName='';
+  if(Math.abs(e2)<0.02) pathName='Plane strain (most critical path)';
+  else if(e2>0.1&&Math.abs(e1-e2)<0.05) pathName='Equi-biaxial stretch';
+  else if(e2<-0.1) pathName='Uniaxial tension / deep drawing';
+  else pathName='General strain state';
+
+  document.getElementById('fldResult').innerHTML=`
+    <div class="result-label">Formability assessment</div>
+    <div class="coords">ε₂ = ${(e2*100).toFixed(1)}% &nbsp;·&nbsp; ε₁ = ${(e1*100).toFixed(1)}%</div>
+    <div class="region-name" style="font-size:15px;margin-bottom:4px;color:${statusCol}">${status}</div>
+    <div class="micro-name">${pathName}</div>
+    <div style="background:#f7f6f3;border-radius:6px;padding:8px 10px;font-size:12px;margin:8px 0">
+      <div style="color:#888;font-size:10px;text-transform:uppercase;letter-spacing:.05em;margin-bottom:2px">Margin to FLC</div>
+      <strong style="color:${statusCol}">${margin>0?margin.toFixed(0)+'% below':'EXCEEDED by '+Math.abs(margin).toFixed(0)+'%'}</strong>
+    </div>
+    <p style="font-size:12px;line-height:1.7;color:#555">${notes}</p>
+  `;
+});
+
+/* ══════════════ PROCESS SELECTOR ══════════════ */
+async function callClaude(prompt){
+  const res=await fetch('https://api.anthropic.com/v1/messages',{
+    method:'POST',
+    headers:{'Content-Type':'application/json','x-api-key':API_KEY,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'},
+    body:JSON.stringify({model:'claude-sonnet-4-20250514',max_tokens:500,messages:[{role:'user',content:prompt}]})
+  });
+  const data=await res.json();
+  if(data.error) throw new Error(data.error.message);
+  return data.content?.[0]?.text||'No response.';
+}
+
+async function runProcessSelector(){
+  const mat=document.getElementById('ps-mat').value;
+  const geo=document.getElementById('ps-geo').value;
+  const vol=document.getElementById('ps-vol').value;
+  const tol=document.getElementById('ps-tol').value;
+  const spec=document.getElementById('ps-spec').value;
+  const btn=document.getElementById('ps-btn');
+  btn.disabled=true; btn.textContent='Analysing…';
+  const box=document.getElementById('ps-result');
+  const txt=document.getElementById('ps-text');
+  box.style.display='block';
+  txt.innerHTML='<span class="loading">Thinking</span>';
+  try {
+    txt.textContent=await callClaude(
+      `You are a KU Leuven Manufacturing Technology 2 exam tutor. A student describes a part:\nMaterial: ${mat}\nGeometry: ${geo}\nVolume: ${vol}\nTolerance: ${tol}\nSpecial: ${spec||'none'}\n\nRecommend the best manufacturing process(es) from the course syllabus (polymer processing, welding, additive manufacturing, composites processing, forming, sheet metal forming, casting, injection moulding, ceramics processing).\n\nStructure:\n1. PRIMARY PROCESS: [name] — 1 sentence why\n2. ALTERNATIVE: [name] — when to prefer it\n3. KEY PARAMETERS: 2-3 bullet points of critical process variables for the exam\n4. EXAM TIP: one likely exam question on this topic\n\nMax 180 words. Plain text only.`
+    );
+  } catch(err){ txt.textContent='Error: '+err.message; }
+  btn.disabled=false; btn.textContent='Recommend manufacturing process →';
+}
+
+/* ══════════════ DEFECT DETECTIVE ══════════════ */
+function setChip(el,text){
+  document.querySelectorAll('.chip').forEach(c=>c.classList.remove('on'));
+  el.classList.add('on');
+  document.getElementById('dd-input').value=text;
+}
+async function runDefectDetective(){
+  const desc=document.getElementById('dd-input').value.trim();
+  if(!desc){ alert('Describe a defect first.'); return; }
+  const btn=document.getElementById('dd-btn');
+  btn.disabled=true; btn.textContent='Diagnosing…';
+  const box=document.getElementById('dd-result');
+  const txt=document.getElementById('dd-text');
+  box.style.display='block';
+  txt.innerHTML='<span class="loading">Analysing failure</span>';
+  try {
+    txt.textContent=await callClaude(
+      `You are a KU Leuven Manufacturing Technology 2 exam tutor. A student describes a manufacturing defect:\n\n"${desc}"\n\nDiagnose it using course theory (phase diagrams, heat treatment, polymer processing, welding, forming, casting, additive manufacturing, composites).\n\nStructure:\nROOT CAUSE: [1 sentence]\nMECHANISM: [2-3 sentences of physics/chemistry from the course]\nCOURSE CONCEPT: [which lecture topic]\nFIX: [1-2 sentences prevention]\nEXAM ANGLE: [how this could appear in an exam]\n\nMax 160 words. Plain text only.`
+    );
+  } catch(err){ txt.textContent='Error: '+err.message; }
+  btn.disabled=false; btn.textContent='Diagnose failure →';
+}
+
+/* ══ INIT ══ */
+setTimeout(drawFec,100);
+window.addEventListener('resize',()=>{ if(document.getElementById('tab-diagrams').classList.contains('active')) drawActive(); });
+</script>
+</body>
+</html>
